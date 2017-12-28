@@ -1,5 +1,3 @@
-# Introduction to the Spring Security OAuth1 Plugin
-
 The OAuth1 plugin adds [OAuth 1.0](https://oauth.net/1/) support to a Grails application that uses Spring Security. It depends on [Spring Security Core plugin](http://plugins.grails.org/plugin/grails/spring-security-core).
 
 This documentation specifies a few specific steps you will have to take in order to ensure proper integration with the underlying library.
@@ -206,10 +204,95 @@ The following properties exist in the grails.plugin.springsecurity.oauthProvider
 
 <table class="relative-table wrapped confluenceTable tablesorter tablesorter-default stickyTableHeaders" style="width: 96.6733%; padding: 0px;" role="grid" resolved=""><colgroup><col style="width: 35.1928%;"><col style="width: 24.9311%;"><col style="width: 39.876%;"></colgroup><thead class="tableFloatingHeaderOriginal"><tr role="row" class="tablesorter-headerRow"><th class="confluenceTh tablesorter-header sortableHeader tablesorter-headerUnSorted" data-column="0" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" aria-sort="none" aria-label="Property: No sort applied, activate to apply an ascending sort" style="user-select: none;"><div class="tablesorter-header-inner"><strong class="bold">Property</strong></div></th><th class="confluenceTh tablesorter-header sortableHeader tablesorter-headerUnSorted" data-column="1" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" aria-sort="none" aria-label="Default Value: No sort applied, activate to apply an ascending sort" style="user-select: none;"><div class="tablesorter-header-inner"><strong class="bold">Default Value</strong></div></th><th class="confluenceTh tablesorter-header sortableHeader tablesorter-headerUnSorted" data-column="2" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" aria-sort="none" aria-label="Meaning: No sort applied, activate to apply an ascending sort" style="user-select: none;"><div class="tablesorter-header-inner"><strong class="bold">Meaning</strong></div></th></tr></thead><tbody aria-live="polite" aria-relevant="all"><tr role="row"><td class="confluenceTd">accessTokenFilter.filterProcessesUrl</td><td class="confluenceTd">/oauth_access_token</td><td class="confluenceTd">End point URL to obtain acesstoken.</td></tr><tr role="row"><td colspan="1" class="confluenceTd">accessTokenFilter.ignoreMissingCredentials</td><td colspan="1" class="confluenceTd">false</td><td colspan="1" class="confluenceTd">Ignore missing credetial to obtain accesstoken flag.</td></tr><tr role="row"><td colspan="1" class="confluenceTd">accessTokenFilter.allowedMethods</td><td colspan="1" class="confluenceTd">['GET', 'POST']</td><td colspan="1" class="confluenceTd">Methods to support forobtain accesstoken.</td></tr></tbody></table>
 
-12. ProtectedResourceFilter Properties
+## 12. ProtectedResourceFilter Properties
 
 <table class="relative-table wrapped confluenceTable tablesorter tablesorter-default stickyTableHeaders" style="width: 96.6733%; padding: 0px;" role="grid" resolved=""><colgroup><col style="width: 35.1928%;"><col style="width: 24.9311%;"><col style="width: 39.876%;"></colgroup><thead class="tableFloatingHeaderOriginal"><tr role="row" class="tablesorter-headerRow"><th class="confluenceTh tablesorter-header sortableHeader tablesorter-headerUnSorted" data-column="0" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" aria-sort="none" aria-label="Property: No sort applied, activate to apply an ascending sort" style="user-select: none;"><div class="tablesorter-header-inner"><strong class="bold">Property</strong></div></th><th class="confluenceTh tablesorter-header sortableHeader tablesorter-headerUnSorted" data-column="1" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" aria-sort="none" aria-label="Default Value: No sort applied, activate to apply an ascending sort" style="user-select: none;"><div class="tablesorter-header-inner"><strong class="bold">Default Value</strong></div></th><th class="confluenceTh tablesorter-header sortableHeader tablesorter-headerUnSorted" data-column="2" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" aria-sort="none" aria-label="Meaning: No sort applied, activate to apply an ascending sort" style="user-select: none;"><div class="tablesorter-header-inner"><strong class="bold">Meaning</strong></div></th></tr></thead><tbody aria-live="polite" aria-relevant="all"><tr role="row"><td class="confluenceTd">protectedResourceFilter.allowAllMethods</td><td class="confluenceTd"><code>true</code></td><td class="confluenceTd">Allow all methods flag.</td></tr><tr role="row"><td colspan="1" class="confluenceTd">protectedResourceFilter.ignoreMissingCredentials</td><td colspan="1" class="confluenceTd">true</td><td colspan="1" class="confluenceTd">Ignore missing credetial to acess resources flag.</td></tr></tbody></table>
 
+# Example Flows
 
+The key to understanding how OAuth1 works is understanding the authorization flow. This is the process clients go through to link to a site.
+
+The flow with the OAuth1 plugin is called the **three-legged** flow, thanks to the three primary steps involved:
+
+Temporary Credentials Acquisition: The client gets a set of temporary credentials from the server.
+Authorization: The user "authorizes" the request token to access their account.
+Token Exchange: The client exchanges the short-lived temporary credentials for a long-lived token.
+
+## 1. Temporary Credentials Acquisition
+The first step to authorization is acquiring temporary credentials (also known as a Request Token). These credentials are short-lived (typically 24 hours), and are used purely for the initial authorization process. They don't grant any access to data on the server, and cannot be used for anything except the authorization flow.
+
+These credentials are acquired by an initial HTTP request to the server. The client starts by sending a POST request to the temporary credential URL, typically `/oauth_request_token` with the plugin. (This URL should be autodiscovered from the API, as individual sites may move this route, or delegate the process to another server.) This looks something like:
+
+This request includes the client key (`oauth_consumer_key`), the authorization callback (`oauth_callback`), and the request signature (`oauth_signature` and `oauth_signature_method`). This looks something like:
+
+    POST /oauth_request_token HTTP/1.1
+    Host: http://localhost:8080
+    Authorization: OAuth realm="Example",
+               oauth_consumer_key="my-consumer",
+               oauth_signature_method="HMAC-SHA1",
+               oauth_timestamp="1513678344",
+               oauth_nonce="Dc85Pk",
+               oauth_version=1.0,
+               oauth_callback="http://localhost:8080/token",
+               oauth_signature="zCVppwQZ0Y7T68gxPLFzaMObhks="
+
+Note : You can directlly hit the following URL on browser for getting the same :
+
+http://localhost:8080/oauth_request_token?oauth_consumer_key=my-consumer&oauth_signature_method=HMAC-SHA1&oauth_timestamp=1513678344&oauth_nonce=Dc85Pk&oauth_version=1.0&oauth_signature=zCVppwQZ0Y7T68gxPLFzaMObhks=&oauth_callback=http://localhost:8080/token
+
+The server checks the key and signature to ensure the client is valid. It also checks the callback to ensure it's valid for the client.
+
+Once the checks are complete, the server creates a new set of Temporary Credentials (`oauth_token` and `oauth_token_secret`) and returns them in the HTTP response (URL encoded). This looks something like:
+
+    HTTP/1.1 200 OK
+    Content-Type: application/x-www-form-urlencoded
+
+    oauth_token=hdk48Djdsa&oauth_token_secret=xyz4992k83j47x0b&oauth_callback_confirmed=true
+
+These credentials are then used as the oauth_token and oauth_token_secret parameters for the Authorization and Token Exchange steps.
+
+Note : The `oauth_callback_confirmed=true` will always be returned, and indicates that the protocol is [OAuth 1.0](https://oauth.net/1/).
+
+## 2 Authorization
+The next step in the flow is the authorization process. This is a user-facing step, and the one that most users will be familiar with.
+
+Using the authorization URL supplied by the site (typically `/oauth_authenticate_token`), the client appends the temporary credential key (`requestToken` from above) to the URL as a query parameter (again as `requestToken` ). The client then directs the user to this URL. Typically, this is done via a redirect for in-browser clients, or opening a browser for native clients.
+
+The user then logs in if they aren't already, and authorizes the client. They can also choose to cancel the authorization process if they don't want to link the client.
+
+If the user authorizes the client, the site then marks the token as authorized, and redirects the user back to the callback URL. The callback URL includes two extra query parameters: `oauth_token` (the same temporary credential token) and `oauth_verifier`, a CSRF token that needs to be passed in the next step.
+
+For eg. http://localhost:8080/token?oauth_token=b9c91204-e4c3-42b3-a479-b85dff86427d&oauth_verifier=uVA2W3 where  http://localhost:8080/token is redirect URL
+
+## 3. Token Exchange
+The final step in authorization is to exchange the temporary credentials (request token) for long-lived credentials (also known as an Access Token). This request also destroys the temporary credentials.
+
+The temporary credentials are converted to long-lived credentials by sending a POST request to the token request endpoint (typically `/oauth_authenticate_token`). This request must be signed by the temporary credentials, and must include the oauth_verifier token from the authorization step. The request looks something like:
+
+    POST /oauth_authenticate_token HTTP/1.1
+    Host: http://localhost:8080 
+    Authorization: OAuth realm="Example",
+         oauth_consumer_key="my-consumer",
+         oauth_token="hdk48Djdsa",
+         oauth_signature_method="HMAC-SHA1",
+         oauth_timestamp="1513668573",
+         oauth_nonce="8JpkZv", oauth_verifier="uVA2W3",
+         oauth_version=1.0,
+         oauth_signature="/133b9TEIp3f9l3W5hZVgEOyTYA="
+
+Note : You can directly hit the following URL on browser for getting the same :
+
+http://localhost:8080/oauth_access_token?oauth_consumer_key=my-consumer&oauth_token=b9c91204-e4c3-42b3-a479-b85dff86427d&oauth_signature_method=HMAC-SHA1&oauth_timestamp=1513668573&oauth_nonce=8JpkZv&oauth_version=1.0&oauth_signature=/133b9TEIp3f9l3W5hZVgEOyTYA=&oauth_verifier=uVA2W3
+
+The server again checks the key and signature, as well as also checking the verifier token to [avoid CSRF attacks](http://oauth.net/advisories/2009-1/).
+
+Assuming these checks all pass, the server will respond with the final set of credentials in the HTTP response body (form data, URL-encoded):
+
+    HTTP/1.1 200 OK
+    Content-Type: application/x-www-form-urlencoded
+
+    oauth_token=j49ddk933skd9dks&oauth_token_secret=ll399dj47dskfjdk
+
+At this point, you can now discard the temporary credentials (as they are now useless), as well as the verifier token.
 
 
