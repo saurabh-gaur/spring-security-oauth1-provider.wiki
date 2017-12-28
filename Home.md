@@ -1,3 +1,5 @@
+# Spring Security OAuth1 Provider
+
 The OAuth1 plugin adds [OAuth 1.0](https://oauth.net/1/) support to a Grails application that uses Spring Security. It depends on [Spring Security Core plugin](http://plugins.grails.org/plugin/grails/spring-security-core).
 
 This documentation specifies a few specific steps you will have to take in order to ensure proper integration with the underlying library.
